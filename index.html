@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Dash-Lite — Demo</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:Inter,Arial;margin:0;background:#f7fafc}
+    header{background:#0b5fff;color:#fff;padding:14px 20px}
+    main{max-width:1100px;margin:20px auto;padding:0 16px}
+    .card{background:#fff;padding:14px;border-radius:8px;box-shadow:0 6px 18px rgba(12,12,12,0.06);margin-bottom:12px}
+    input,select,textarea,button{padding:8px;border:1px solid #ddd;border-radius:6px}
+    .flex{display:flex;gap:12px}
+    .left{width:360px}
+    .right{flex:1}
+    .lead-row{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #f0f0f0}
+    .badge{background:#eef2ff;color:#0b5fff;padding:4px 8px;border-radius:999px}
+  </style>
+</head>
+<body>
+<header>
+  <strong>Dash-Lite (Demo)</strong>
+  <span id="userEmail" style="float:right"></span>
+</header>
+<main>
+  <div id="auth" class="card">
+    <h3>Login / Cadastro</h3>
+    <input id="email" placeholder="email" /><br/><br/>
+    <input id="password" placeholder="senha" type="password" /><br/><br/>
+    <button id="btnLogin">Entrar</button>
+    <button id="btnRegister">Cadastrar</button>
+    <p style="font-size:13px;color:#666">Recomendado: crie um user admin via Console do Firebase para controle</p>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="flex">
+      <div class="card left">
+        <h4>Clientes</h4>
+        <div id="clientsList"></div>
+      </div>
+      <div class="card right">
+        <h4>Dashboard (métricas)</h4>
+        <div id="metrics"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+  // --- IMPORTS FIREBASE MODULAR
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-analytics.js";
+  import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+  import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+
+  // --- SUA CONFIG FIREBASE
+  const firebaseConfig = {
+    apiKey: "AIzaSyBY4J-UeX4DmIG8ADVxbQEr8I8W-Von64E",
+    authDomain: "crm-leads-702d2.firebaseapp.com",
+    projectId: "crm-leads-702d2",
+    storageBucket: "crm-leads-702d2.firebasestorage.app",
+    messagingSenderId: "741015919334",
+    appId: "1:741015919334:web:ad5e712d5cdf501e96b927",
+    measurementId: "G-4BPSLN79TB"
+  };
+
+  // --- INICIALIZA FIREBASE
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // --- REFERÊNCIAS HTML
+  const authDiv = document.getElementById('auth');
+  const appDiv = document.getElementById('app');
+  const userEmailSpan = document.getElementById('userEmail');
+  const btnLogin = document.getElementById('btnLogin');
+  const btnRegister = document.getElementById('btnRegister');
+  const emailI = document.getElementById('email');
+  const passI = document.getElementById('password');
+  const clientsList = document.getElementById('clientsList');
+
+  let myClientId = null;
+
+  // --- LOGIN
+  btnLogin.onclick = async () => {
+    try {
+      await signInWithEmailAndPassword(auth, emailI.value, passI.value);
+    } catch(e) {
+      alert("Erro login: " + e.message);
+    }
+  };
+
+  // --- CADASTRO
+  btnRegister.onclick = async () => {
+    try {
+      await createUserWithEmailAndPassword(auth, emailI.value, passI.value);
+      alert("Usuário cadastrado! Faça login agora.");
+    } catch(e) {
+      alert("Erro registro: " + e.message);
+    }
+  };
+
+  // --- MONITORA AUTENTICAÇÃO
+  onAuthStateChanged(auth, async user => {
+    if(user){
+      authDiv.style.display='none';
+      appDiv.style.display='block';
+      userEmailSpan.innerText = user.email;
+      await loadClients();
+    } else {
+      authDiv.style.display='block';
+      appDiv.style.display='none';
+      userEmailSpan.innerText='';
+    }
+  });
+
+  // --- CARREGA CLIENTES
+  async function loadClients(){
+    const clientsSnap = await getDocs(collection(db,'clients'));
+    clientsList.innerHTML = '';
+    clientsSnap.forEach(c => {
+      const d = c.data();
+      const node = document.createElement('div');
+      node.innerHTML = `<b>${d.name}</b><br/><small>${d.description||''}</small><br/><button data-id="${c.id}" class="selClient">Entrar</button><hr/>`;
+      clientsList.appendChild(node);
+    });
+
+    clientsList.querySelectorAll('.selClient').forEach(b => b.onclick = (ev) => {
+      myClientId = ev.target.getAttribute('data-id');
+      alert("Cliente selecionado: " + myClientId);
+    });
+  }
+</script>
+</body>
+</html>
